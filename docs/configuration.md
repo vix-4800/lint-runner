@@ -59,8 +59,24 @@ which tools run for `manual`, `onSave`, or `onOpen`.
 | `lintRunner.tools`   | `Record<string, ToolConfig>` | Tool registry keyed by tool id.                                                                           |
 | `lintRunner.targets` | `ToolTargetDefinition[]`     | File matching and explicit pipelines. Targets merge by `name` across user, workspace, and folder scopes.  |
 
-Existing non-conflicting settings remain: `enabled`, `debounceMs`, `enableLogging`, `enableCodeActions`,
-`enableCodeLens`, `showManualRunNotifications`, `ignorePatterns`, and `respectGitignore`.
+Existing non-conflicting settings remain: `enabled`, `debounceMs`, `rerunUnchangedOnSave`, `enableLogging`,
+`enableCodeActions`, `enableCodeLens`, `showManualRunNotifications`, `ignorePatterns`, and `respectGitignore`.
+
+### On-save run timing
+
+An `onSave` pipeline run starts immediately when the file is saved. If another save lands while a run is in
+progress, LintRunner waits `lintRunner.debounceMs` (default `250`) after the last such save and reruns once, so
+saves during a long run are batched. Set `debounceMs` to `0` to start a new run on every save.
+
+By default LintRunner reruns even when the saved content is unchanged. Set `lintRunner.rerunUnchangedOnSave` to
+`false` to skip saves whose content hash matches the previous run:
+
+```json
+{
+    "lintRunner.rerunUnchangedOnSave": true,
+    "lintRunner.debounceMs": 500
+}
+```
 
 ## Tools
 
@@ -129,7 +145,13 @@ LintRunner: prettier-check failed: exit 1 is not in successExitCodes [0]
 ## Regex Parser
 
 The parser config is unchanged. Required named groups: `line`, `message`. Optional groups: `col`, `endLine`, `endCol`,
-`severity`, `code`.
+`severity`, `code`, `file`.
+
+When the `file` group is present, each diagnostic is published to the file the tool reported instead of the file the
+pipeline ran for. Relative paths resolve against the tool's working directory (the same directory the command runs in);
+absolute paths are used as-is. Paths that do not resolve to an existing file still publish their diagnostics; range
+normalization is skipped for those files. Files that a tool reported on a previous run but not on the current one have
+that tool's diagnostics removed automatically.
 
 Unknown output lines are skipped. Invalid regex config blocks runs through config validation.
 

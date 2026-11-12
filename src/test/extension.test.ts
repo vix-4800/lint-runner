@@ -28,6 +28,8 @@ import {
     runManualTaskWithNotification,
     runManualPipelinesForDocument,
     runOnOpenPipelinesForVisibleEditors,
+    shouldRunImmediately,
+    shouldSkipSaveRun,
     showManualRunFailureWarning,
     type RunnablePipeline,
     type RunnableTool,
@@ -149,6 +151,43 @@ suite('Extension', () => {
         assert.strictEqual(isContentChanged('a', '1', hashes), false);
         assert.strictEqual(isContentChanged('a', '2', hashes), true);
         assert.strictEqual(isContentChanged('b', '1', hashes), true);
+    });
+
+    test('shouldSkipSaveRun runs on first save and on changed content', () => {
+        const hashes = new Map<string, string>();
+        assert.strictEqual(shouldSkipSaveRun('a', '1', hashes, false), false);
+        assert.strictEqual(shouldSkipSaveRun('a', '2', hashes, false), false);
+    });
+
+    test('shouldSkipSaveRun skips unchanged content by default', () => {
+        const hashes = new Map<string, string>();
+        shouldSkipSaveRun('a', '1', hashes, false);
+        assert.strictEqual(shouldSkipSaveRun('a', '1', hashes, false), true);
+    });
+
+    test('shouldSkipSaveRun never skips when rerun unchanged is enabled', () => {
+        const hashes = new Map<string, string>();
+        shouldSkipSaveRun('a', '1', hashes, true);
+        assert.strictEqual(shouldSkipSaveRun('a', '1', hashes, true), false);
+    });
+
+    test('shouldSkipSaveRun keeps the hash map current when rerunning', () => {
+        const hashes = new Map<string, string>();
+        shouldSkipSaveRun('a', '1', hashes, true);
+        assert.strictEqual(hashes.get('a'), '1');
+    });
+
+    test('shouldRunImmediately always runs without a debounce window', () => {
+        assert.strictEqual(shouldRunImmediately('a.ts', 0, () => true), true);
+        assert.strictEqual(shouldRunImmediately('a.ts', 0, () => false), true);
+    });
+
+    test('shouldRunImmediately runs immediately when no run is active', () => {
+        assert.strictEqual(shouldRunImmediately('a.ts', 500, () => false), true);
+    });
+
+    test('shouldRunImmediately defers into the debounce window when a run is active', () => {
+        assert.strictEqual(shouldRunImmediately('a.ts', 500, () => true), false);
     });
 
     test('collects only new visible file documents', () => {
