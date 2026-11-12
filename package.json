@@ -130,10 +130,16 @@
         },
         "lintRunner.debounceMs": {
           "type": "number",
-          "default": 0,
+          "default": 250,
           "minimum": 0,
-          "description": "Delay in milliseconds before running pipelines after a file is saved. Useful when auto-save is enabled with a short interval. Set to 0 to disable debouncing.",
+          "description": "Time in milliseconds before rerunning pipelines when a file is saved again while a run is in progress. The first save runs immediately; further saves during a run are batched into one rerun after this delay. Set to 0 to run immediately on every save.",
           "order": 2
+        },
+        "lintRunner.rerunUnchangedOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run onSave pipelines even when the saved file content is unchanged. Saves during an in-progress run are still batched by lintRunner.debounceMs. Set to false to skip runs for unchanged content.",
+          "order": 3
         },
         "lintRunner.enableLogging": {
           "type": "boolean",

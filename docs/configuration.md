@@ -59,8 +59,24 @@ which tools run for `manual`, `onSave`, or `onOpen`.
 | `lintRunner.tools`   | `Record<string, ToolConfig>` | Tool registry keyed by tool id.                                                                           |
 | `lintRunner.targets` | `ToolTargetDefinition[]`     | File matching and explicit pipelines. Targets merge by `name` across user, workspace, and folder scopes.  |
 
-Existing non-conflicting settings remain: `enabled`, `debounceMs`, `enableLogging`, `enableCodeActions`,
-`enableCodeLens`, `showManualRunNotifications`, `ignorePatterns`, and `respectGitignore`.
+Existing non-conflicting settings remain: `enabled`, `debounceMs`, `rerunUnchangedOnSave`, `enableLogging`,
+`enableCodeActions`, `enableCodeLens`, `showManualRunNotifications`, `ignorePatterns`, and `respectGitignore`.
+
+### On-save run timing
+
+An `onSave` pipeline run starts immediately when the file is saved. If another save lands while a run is in
+progress, LintRunner waits `lintRunner.debounceMs` (default `250`) after the last such save and reruns once, so
+saves during a long run are batched. Set `debounceMs` to `0` to start a new run on every save.
+
+By default LintRunner reruns even when the saved content is unchanged. Set `lintRunner.rerunUnchangedOnSave` to
+`false` to skip saves whose content hash matches the previous run:
+
+```json
+{
+    "lintRunner.rerunUnchangedOnSave": true,
+    "lintRunner.debounceMs": 500
+}
+```
 
 ## Tools
 

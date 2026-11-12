@@ -14,6 +14,7 @@ import {
     getDoctorToolStatuses,
     getRunnablePipelines,
     getRunnableTools,
+    isFileRunActive,
     isLintRunnerEnabled,
     resetCommandEnv,
     runPipeline,
@@ -170,6 +171,27 @@ export function isContentChanged(fileKey: string, newHash: string, hashMap: Map<
     const prevHash = hashMap.get(fileKey);
     hashMap.set(fileKey, newHash);
     return prevHash !== newHash;
+}
+
+export function shouldSkipSaveRun(
+    fileKey: string,
+    newHash: string,
+    hashMap: Map<string, string>,
+    rerunUnchanged: boolean
+): boolean {
+    if (rerunUnchanged) {
+        hashMap.set(fileKey, newHash);
+        return false;
+    }
+    return !isContentChanged(fileKey, newHash, hashMap);
+}
+
+export function shouldRunImmediately(
+    fileName: string,
+    debounceMs: number,
+    isFileRunActive: (filePath: string) => boolean
+): boolean {
+    return debounceMs <= 0 || !isFileRunActive(fileName);
 }
 
 export function isLoggingEnabled(
@@ -1001,18 +1023,20 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
                 return;
             }
             const hash = computeContentHash(doc.getText());
-            if (!isContentChanged(documentKey(doc), hash, lastSavedContentHashes)) {
+            const rerunUnchanged =
+                vscode.workspace.getConfiguration('lintRunner', doc.uri).get<boolean>('rerunUnchangedOnSave') ?? true;
+            if (shouldSkipSaveRun(documentKey(doc), hash, lastSavedContentHashes, rerunUnchanged)) {
                 return;
             }
-            clearPendingSaveDebounce(doc.fileName);
-            const debounceMs = vscode.workspace.getConfiguration('lintRunner', doc.uri).get<number>('debounceMs') ?? 0;
+            const debounceMs = vscode.workspace.getConfiguration('lintRunner', doc.uri).get<number>('debounceMs') ?? 250;
             const doRun = async (): Promise<void> => {
                 saveDebounceTimers.delete(doc.fileName);
                 await runPipelinesForFile(doc.fileName, 'onSave', diagnostics, output, runningStatusBar);
                 updateActionsStatusBar(actionsStatusBar);
             };
-            if (debounceMs <= 0) {
-                await doRun();
+            clearPendingSaveDebounce(doc.fileName);
+            if (shouldRunImmediately(doc.fileName, debounceMs, isFileRunActive)) {
+                await doRun().catch(() => undefined);
             } else {
                 saveDebounceTimers.set(doc.fileName, setTimeout(() => { doRun().catch(() => undefined); }, debounceMs));
             }

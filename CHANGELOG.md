@@ -8,9 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Added `lintRunner.rerunUnchangedOnSave` (default `true`). `onSave` pipelines run even when the saved file content is unchanged. Set it to `false` to restore skipping runs for unchanged content.
 - Added an optional `file` capture group to the regex parser. When present, diagnostics are published to the file the tool reported instead of the file the pipeline ran for; relative paths resolve against the tool's working directory.
 - Diagnostics reported for a file on a previous run are removed when the tool no longer reports that file.
 - Added the VS Code language id to the current-file inspection report.
+
+### Changed
+
+- On-save runs now start immediately instead of always waiting for `lintRunner.debounceMs`. Saves that land while a run is in progress wait for `lintRunner.debounceMs` and are batched into a single rerun.
+- Changed the `lintRunner.debounceMs` default from `0` to `250`. Set it back to `0` to start a new run on every save.
 
 ## [0.4.3] - 2026-06-13
 

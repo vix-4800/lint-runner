@@ -292,6 +292,10 @@ function isActiveFileRun(filePath: string, runId: number): boolean {
     return activeRunIds.get(filePath) === runId;
 }
 
+export function isFileRunActive(filePath: string): boolean {
+    return activeRunIds.has(filePath);
+}
+
 function finishFileRun(filePath: string, runId: number): void {
     if (isActiveFileRun(filePath, runId)) {
         activeRunIds.delete(filePath);
