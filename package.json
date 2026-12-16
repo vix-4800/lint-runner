@@ -465,7 +465,7 @@
     "eslint": "^10.2.1",
     "npm-run-all": "^4.1.5",
     "typescript": "^6.0.3",
-    "@vscode/test-cli": "^0.0.12",
+    "@vscode/test-cli": "^0.0.16",
     "@vscode/test-electron": "^3.1.0"
   }
 }
